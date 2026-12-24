@@ -653,13 +653,17 @@ def _targets(people):
     X=np.array(people,float); tot=X[:,2].sum()
     dens3=float(X[X[:,2]>3000,2].sum()/tot) if tot>0 else 0.0
     s=dens3+0.08*_math.log10(max(tot,1.0)/3e6)
-    PT=min(0.78,max(0.66,0.56+0.32*s))
-    DT=min(1.42,max(1.32,1.50-0.20*s))
+    PT=min(0.76,max(0.64,0.54+0.32*s))
+    DT=min(1.45,max(1.35,1.53-0.20*s))
     B=min(10.0,max(6.0,13.0-8.0*s))
     return PT,DT,B
 
 _MEMBERS=[(1.6,0,1,1,1),(1.6,27,1,1,1),(1.35,12,1.4,0.7,0.9),(1.9,0,0.8,1.3,1),
-          (1.6,45,2,0.6,0.85),(1.45,60,1.2,0.8,0.95),(1.75,18,0.7,1.4,1),(1.3,38,1.8,0.5,0.8)]
+          (1.6,45,2,0.6,0.85),(1.45,60,1.2,0.8,0.95),(1.75,18,0.7,1.4,1),(1.3,38,1.8,0.5,0.8),
+          (1.6,15,1,1,1),(1.45,0,1,1,1),(1.75,45,1,1,1),(1.35,45,1.2,0.8,0.9),
+          (1.9,27,1.4,0.7,0.9),(1.25,0,1.4,0.7,0.9),(1.25,30,1,1,1),(2.05,12,0.8,1.3,1),
+          (1.6,0,2.5,0.4,0.8),(1.6,0,0.6,1.6,1.05),(1.45,22,1.8,0.5,0.85),(1.75,60,1.2,0.8,0.95),
+          (1.35,0,1,1,1),(1.9,45,2,0.6,0.85),(1.5,8,1.1,0.9,0.95),(1.65,33,0.9,1.1,1)]
 
 def _pipeline(net,PT,DT,B,wp,wd,gam):
     alive=greedy_add(net,PT,DT,float('inf'),wp=wp,wd=wd,gamma=gam)
@@ -673,8 +677,8 @@ def solve(city):
     people,peaks=city["people"],city["peaks"]
     PT,DT,B=_targets(people)
     # deterministic work sizing by input size
-    members=_MEMBERS if len(people)<=6500 else _MEMBERS[:6]
-    lns_rounds=8 if len(people)<=6500 else 6
+    members=_MEMBERS
+    lns_rounds=24
     best=None; fallback=None
     for (h,ang,wp,wd,gam) in members:
         V,E=lattice_graph(people,peaks,h=h,angle=ang)
@@ -700,6 +704,7 @@ def solve(city):
     else:
         _,net,alive=best
         alive=lns(net,alive,PT,DT,B,rounds=lns_rounds)
+        alive=insert_reprune(net,alive,PT,DT,B,rounds=4)
         alive=relocate(net,alive,PT,DT,B,rounds=2)
         alive=greedy_delete2(net,PT,DT,B,start=alive)
     # emit only active nodes + peaks, remapped; peaks first in original order
